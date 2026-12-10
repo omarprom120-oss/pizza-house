@@ -390,7 +390,7 @@ section{position:relative;z-index:2}
 .foot__brand p{margin:2px 0 0;font-size:.84rem;color:var(--txt-dim)}
 .foot__links{display:flex;flex-wrap:wrap;gap:18px;font-size:.9rem;color:var(--txt-dim)}
 .foot__links a:hover{color:var(--cream)}
-.foot__copy{margin:0;font-size:.8rem;color:rgba(246,236,216,.42);width:100%}
+.foot__copy{margin:0;font-size:.8rem;color:rgba(246,236,216,.72);width:100%}
 
 /* ---------- call bar (mobile) ---------- */
 .callbar{
