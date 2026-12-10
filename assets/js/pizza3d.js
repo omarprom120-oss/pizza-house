@@ -8,7 +8,9 @@ const canvas = document.getElementById('pizzaCanvas');
 const stage = document.getElementById('stage');
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-if (canvas && stage && !reduce) init();
+const conn = navigator.connection || {};
+const lowEnd = conn.saveData === true || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2);
+if (canvas && stage && !reduce && !lowEnd) init();
 
 function init() {
   let renderer;
@@ -16,11 +18,12 @@ function init() {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch (e) { return; }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const DPR = Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2);
+  renderer.setPixelRatio(DPR);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = window.innerWidth >= 900;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
@@ -31,8 +34,8 @@ function init() {
 
   const key = new THREE.DirectionalLight(0xffd0a0, 3.4);
   key.position.set(2.4, 7.6, 3.2);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.castShadow = window.innerWidth >= 900;
+  key.shadow.mapSize.set(512, 512);
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 26;
   key.shadow.camera.left = -6; key.shadow.camera.right = 6;
@@ -204,11 +207,14 @@ function init() {
   const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-  function frame() {
+  let lastPaint = 0;
+  function frame(now) {
     requestAnimationFrame(frame);
-    if (!visible) return;
-
+    if (!visible || state.fade < 0.02) { clock.getDelta(); return; }
+    const idle = now - lastPaint < 33 ? false : true;
     const dt = Math.min(clock.getDelta(), 0.05);
+    if (dt < 0.033 && state.scroll === state.lastScroll) { /* still render, keeps damping smooth */ }
+    state.lastScroll = state.scroll;
     const t = clock.elapsedTime;
     const p = clamp01(state.scroll / (state.heroH * 1.02));
 
@@ -240,6 +246,7 @@ function init() {
     }
 
     renderer.render(scene, camera);
+    lastPaint = now;
   }
 
   stage.classList.add('is-live');

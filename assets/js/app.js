@@ -59,10 +59,14 @@ function cardHTML(item, i) {
   const tag = item.tag ? `<span class="card__tag">${item.tag}</span>` : '';
   const front = hasImg
     ? `<img src="${item.img}" alt="${item.name}" loading="lazy" decoding="async">
-       <div class="card__front-veil"></div>`
-    : `<div class="card__pattern" aria-hidden="true"></div>
-       <img class="card__mark" src="assets/img/logo.jpg" alt="" width="120" height="120" loading="lazy">
-       <div class="card__front-veil"></div>`;
+       <div class="card__front-veil"></div>
+       <div class="card__name">${item.name}<small>اضغط تشوف المكونات</small></div>`
+    : `<div class="card__label">
+         <span class="card__label-kicker">من المنيو</span>
+         <h3 class="card__label-name">${item.name}</h3>
+         <span class="card__label-rule" aria-hidden="true"></span>
+         <p class="card__label-desc">${item.desc}</p>
+       </div>`;
 
   return `
     <article class="card ${hasImg ? '' : 'card--noimg'}" tabindex="0" aria-label="${item.name}">
@@ -70,7 +74,6 @@ function cardHTML(item, i) {
         <div class="card__face card__face--front">
           ${tag}
           ${front}
-          <div class="card__name">${item.name}<small>اضغط تشوف المكونات</small></div>
         </div>
         <div class="card__face card__face--back">
           <div class="card__back-head">
