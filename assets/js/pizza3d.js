@@ -15,15 +15,15 @@ if (canvas && stage && !reduce && !lowEnd) init();
 function init() {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   } catch (e) { return; }
 
-  const DPR = Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2);
+  const DPR = Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 1.25);
   renderer.setPixelRatio(DPR);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = window.innerWidth >= 900;
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
@@ -34,7 +34,7 @@ function init() {
 
   const key = new THREE.DirectionalLight(0xffd0a0, 3.4);
   key.position.set(2.4, 7.6, 3.2);
-  key.castShadow = window.innerWidth >= 900;
+  key.castShadow = false;
   key.shadow.mapSize.set(512, 512);
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 26;
@@ -208,9 +208,16 @@ function init() {
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
   let lastPaint = 0;
+  let stillSince = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible || state.fade < 0.02) { clock.getDelta(); return; }
+    // once the box is fully open and nothing is moving, stop drawing until the next input
+    const settled = state.open > 0.995 && state.fade > 0.99 && Math.abs(state.scroll - state.lastScroll) < 0.5;
+    if (settled) {
+      if (!stillSince) stillSince = now;
+      if (now - stillSince > 900) { clock.getDelta(); lastPaint = now; return; }
+    } else { stillSince = 0; }
     const idle = now - lastPaint < 33 ? false : true;
     const dt = Math.min(clock.getDelta(), 0.05);
     if (dt < 0.033 && state.scroll === state.lastScroll) { /* still render, keeps damping smooth */ }

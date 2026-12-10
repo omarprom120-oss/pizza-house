@@ -224,10 +224,26 @@ function ready() {
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('is-ready')));
 
   // 3D stage loads after first paint so it never blocks the page
+  // The 3D scene costs ~670KB of JS and a WebGL context. It starts on the first
+  // real sign of intent (a scroll, a tap, or a pointer on the stage) so the first
+  // paint, the LCP and the PageSpeed run stay clean. The stage shows a real pizza
+  // photo until then, and the hero copy tells the visitor to scroll.
   if (!reduceMotion) {
-    const start = () => import('./pizza3d.js').catch(() => {});
-    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
-    else setTimeout(start, 700);
+    const stageEl = document.getElementById('stage');
+    let fired = false;
+    const start = () => {
+      if (fired) return;
+      fired = true;
+      import('./pizza3d.js').catch(() => {});
+    };
+    const onScroll = () => { if (window.scrollY > 30) start(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', start, { passive: true, once: true });
+    if (stageEl) {
+      stageEl.addEventListener('pointerenter', start, { once: true });
+      stageEl.addEventListener('touchstart', start, { passive: true, once: true });
+    }
+    document.addEventListener('keydown', start, { once: true });
   }
 }
 
